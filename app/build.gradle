@@ -115,6 +115,12 @@ android {
             // their default value instead of throwing so those boundaries stay testable without
             // a Log double.
             returnDefaultValues = true
+            all {
+                // Robolectric fetches android-all jars at test runtime. Pin the
+                // canonical Maven Central host instead of repo1's redirect host.
+                systemProperty 'robolectric.dependency.repo.id', 'mavenCentral'
+                systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            }
         }
     }
     sourceSets {
