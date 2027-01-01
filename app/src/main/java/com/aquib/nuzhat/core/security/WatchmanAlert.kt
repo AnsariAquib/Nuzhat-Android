@@ -64,14 +64,9 @@ object WatchmanAlert {
                 appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
             if (vibrator != null && vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(
-                        VibrationEffect.createWaveform(longArrayOf(0, 700, 300, 700, 300, 700), -1)
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(longArrayOf(0, 700, 300, 700, 300, 700), -1)
-                }
+                vibrator.vibrate(
+                    VibrationEffect.createWaveform(longArrayOf(0, 700, 300, 700, 300, 700), -1)
+                )
             }
         } catch (error: Exception) {
             Log.e(TAG, "Watchman vibration failed: ${error.message}")
@@ -79,16 +74,14 @@ object WatchmanAlert {
 
         try {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    "Watchman Alerts",
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "Intruder alerts for repeated failed Nuzhat unlock attempts"
-                }
-                manager.createNotificationChannel(channel)
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Watchman Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Intruder alerts for repeated failed Nuzhat unlock attempts"
             }
+            manager.createNotificationChannel(channel)
             val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setContentTitle("Watchman Alert")

@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityService
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -1180,14 +1181,9 @@ class SystemActions @Inject constructor(
                     context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
                 }
                 if (vibrator != null && vibrator.hasVibrator()) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(
-                            VibrationEffect.createWaveform(longArrayOf(0, 900, 400, 900, 400, 900), 0)
-                        )
-                    } else {
-                        @Suppress("DEPRECATION")
-                        vibrator.vibrate(longArrayOf(0, 900, 400, 900, 400, 900), 0)
-                    }
+                    vibrator.vibrate(
+                        VibrationEffect.createWaveform(longArrayOf(0, 900, 400, 900, 400, 900), 0)
+                    )
                 }
                 Handler(Looper.getMainLooper()).postDelayed({
                     runCatching { ringtone?.stop() }
@@ -1260,6 +1256,7 @@ class SystemActions @Inject constructor(
         }
     }
 
+    @SuppressLint("SdCardPath")
     private class RunTermuxCommandAction : Action {
         override val name: String = "RUN_TERMUX_COMMAND"
 
