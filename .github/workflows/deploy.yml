@@ -1,4 +1,4 @@
-name: Deploy OpenDroid Premium Website
+name: Deploy Nuzhat Premium Website
 
 on:
   push:

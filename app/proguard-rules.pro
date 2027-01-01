@@ -1,16 +1,16 @@
 # ============================================
-# OpenDroid — Production ProGuard/R8 Rules
+# Nuzhat — Production ProGuard/R8 Rules
 # ============================================
 
 # ── App classes ──
--keep class com.opendroid.ai.core.llm.** { *; }
--keep class com.opendroid.ai.data.models.** { *; }
--keep class com.opendroid.ai.data.db.entities.** { *; }
--keep class com.opendroid.ai.data.db.dao.** { *; }
--keep class com.opendroid.ai.accessibility.** { *; }
+-keep class com.aquib.nuzhat.core.llm.** { *; }
+-keep class com.aquib.nuzhat.data.models.** { *; }
+-keep class com.aquib.nuzhat.data.db.entities.** { *; }
+-keep class com.aquib.nuzhat.data.db.dao.** { *; }
+-keep class com.aquib.nuzhat.accessibility.** { *; }
 
 # Keep action schema (used by reflection/serialization)
--keep class com.opendroid.ai.actions.** { *; }
+-keep class com.aquib.nuzhat.actions.** { *; }
 
 # ── Room Database ──
 -keep class * extends androidx.room.RoomDatabase
@@ -53,7 +53,7 @@
     *** Companion;
     *** serializer(...);
 }
--keep,includedescriptorclasses class com.opendroid.ai.**$$serializer { *; }
+-keep,includedescriptorclasses class com.aquib.nuzhat.**$$serializer { *; }
 
 # ── Kotlin Coroutines ──
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}

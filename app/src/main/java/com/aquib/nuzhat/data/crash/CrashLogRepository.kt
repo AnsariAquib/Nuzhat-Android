@@ -1,0 +1,12 @@
+package com.aquib.nuzhat.data.crash
+
+import com.aquib.nuzhat.data.db.entities.CrashLogEntity
+import com.aquib.nuzhat.core.crash.CrashLogSink
+import kotlinx.coroutines.flow.Flow
+
+/** Storage boundary for local crash diagnostics. UI and application wiring use this API. */
+interface CrashLogRepository : CrashLogSink {
+    fun getAllFlow(): Flow<List<CrashLogEntity>>
+    suspend fun getAll(): List<CrashLogEntity>
+    suspend fun clearAll()
+}
