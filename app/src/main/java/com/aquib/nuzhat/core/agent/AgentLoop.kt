@@ -2248,6 +2248,9 @@ class AgentLoop @Inject constructor(
             "SET_RINGER_MODE" -> "Changing your ringer mode."
             "PLAY_MUSIC" -> "Let me play that for you."
             "MAKE_CALL" -> "Calling now."
+            "RING_PHONE" -> "Phone ring kar raha hoon."
+            "STUDY_MODE" -> "Study mode set kar raha hoon."
+            "RUN_TERMUX_COMMAND" -> "Termux command bhej raha hoon."
             else -> {
                 val readable = action.lowercase().replace("_", " ")
                 "On it! Let me $readable."

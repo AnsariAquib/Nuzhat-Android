@@ -54,6 +54,7 @@ object NuzhatRoutes {
     const val NOTIFICATION_HISTORY = "notification_history"
     const val PERMISSIONS = "permissions"
     const val CRASH_LOG = "crash_log"
+    const val RAW_ERRORS = "raw_errors"
     const val ROUTINES = "routines"
     const val SOCIAL = "social"
 }
@@ -168,6 +169,9 @@ fun NuzhatNavigation(
                 onNavigateToCrashLog = {
                     navController.navigate(NuzhatRoutes.CRASH_LOG)
                 },
+                onNavigateToRawErrors = {
+                    navController.navigate(NuzhatRoutes.RAW_ERRORS)
+                },
                 onNavigateToRoutines = {
                     navController.navigate(NuzhatRoutes.ROUTINES)
                 }
@@ -253,6 +257,14 @@ fun NuzhatNavigation(
             )
         }
 
+        composable(NuzhatRoutes.RAW_ERRORS) {
+            val rawErrorViewModel: RawErrorViewModel = hiltViewModel()
+            RawErrorScreen(
+                viewModel = rawErrorViewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+
         composable(NuzhatRoutes.CRASH_LOG) {
             CrashLogScreen(
                 viewModel = hiltViewModel(),
@@ -301,6 +313,7 @@ fun MainDashboard(
     onNavigateToNotificationHistory: () -> Unit = {},
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
+    onNavigateToRawErrors: () -> Unit = {},
     onNavigateToRoutines: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -438,6 +451,7 @@ fun MainDashboard(
                         onNavigateToNotificationHistory = onNavigateToNotificationHistory,
                         onNavigateToPermissions = onNavigateToPermissions,
                         onNavigateToCrashLog = onNavigateToCrashLog,
+                        onNavigateToRawErrors = onNavigateToRawErrors,
                         onNavigateToRoutines = onNavigateToRoutines
                     )
                 }

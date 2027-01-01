@@ -35,7 +35,7 @@ class WakeWordMatcherTest {
             "hey friday",
             "open droid",
             "hey jarvis",
-            "muzhat"
+            "monday"
         ).forEach { phrase ->
             assertFalse("Unexpected wake match for: $phrase", isNuzhatWakeWord(phrase))
         }

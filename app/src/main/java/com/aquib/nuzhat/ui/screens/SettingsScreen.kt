@@ -45,6 +45,7 @@ import com.aquib.nuzhat.core.llm.OnDeviceBackend
 import com.aquib.nuzhat.core.llm.ConnectionTestState
 import com.aquib.nuzhat.core.llm.error.LLMError
 import com.aquib.nuzhat.core.security.ProviderCredentialRecoveryState
+import com.aquib.nuzhat.core.security.AppLockPreferences
 import com.aquib.nuzhat.core.service.McpConfigRecoveryState
 import com.aquib.nuzhat.data.repository.ProviderCredentialPersistenceState
 import com.google.mlkit.genai.prompt.*
@@ -81,6 +82,7 @@ fun SettingsScreen(
     onNavigateToNotificationHistory: () -> Unit = {},
     onNavigateToPermissions: () -> Unit = {},
     onNavigateToCrashLog: () -> Unit = {},
+    onNavigateToRawErrors: () -> Unit = {},
     onNavigateToRoutines: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -115,6 +117,11 @@ fun SettingsScreen(
     var keysSectionExpanded by remember { mutableStateOf(false) }
     var voiceSectionExpanded by remember { mutableStateOf(false) }
     var planningSectionExpanded by remember { mutableStateOf(false) }
+
+    val securityContext = LocalContext.current
+    val appLockPrefs = remember { AppLockPreferences(securityContext) }
+    var appLockEnabled by remember { mutableStateOf(appLockPrefs.isAppLockEnabled) }
+    var watchmanEnabled by remember { mutableStateOf(appLockPrefs.isWatchmanEnabled) }
 
     var showAuthRequiredDialog by remember { mutableStateOf<String?>(null) }
     var licenseUrlForDialog by remember { mutableStateOf("") }
@@ -2250,6 +2257,162 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "Detect repeated daily patterns & automate morning routines.",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowRight,
+                            contentDescription = "Go",
+                            tint = TextSecondary
+                        )
+                    }
+                }
+            }
+
+
+
+            // APP LOCK card
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, AccentCyan.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .clickable {
+                            val next = !appLockEnabled
+                            appLockPrefs.isAppLockEnabled = next
+                            appLockEnabled = next
+                        },
+                    colors = CardDefaults.cardColors(containerColor = CardBackground)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = "APP LOCK",
+                            tint = AccentCyan,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "APP LOCK",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = AccentCyan
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Lock Nuzhat with fingerprint, face or device PIN on launch.",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = appLockEnabled,
+                            onCheckedChange = { enabled ->
+                                appLockPrefs.isAppLockEnabled = enabled
+                                appLockEnabled = enabled
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkBackground,
+                                checkedTrackColor = AccentCyan
+                            )
+                        )
+                    }
+                }
+            }
+
+
+            // WATCHMAN ALERT card
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, AccentPurple.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .clickable {
+                            val next = !watchmanEnabled
+                            appLockPrefs.isWatchmanEnabled = next
+                            watchmanEnabled = next
+                        },
+                    colors = CardDefaults.cardColors(containerColor = CardBackground)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Security,
+                            contentDescription = "WATCHMAN ALERT",
+                            tint = AccentPurple,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "WATCHMAN ALERT",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = AccentPurple
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Ring alarm and notify after repeated failed unlock attempts.",
+                                fontSize = 12.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = watchmanEnabled,
+                            onCheckedChange = { enabled ->
+                                appLockPrefs.isWatchmanEnabled = enabled
+                                watchmanEnabled = enabled
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkBackground,
+                                checkedTrackColor = AccentPurple
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Raw Error tab card
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, AccentRed.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .clickable { onNavigateToRawErrors() },
+                    colors = CardDefaults.cardColors(containerColor = CardBackground)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("\uD83D\uDEE8", fontSize = 22.sp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "RAW ERROR",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = AccentRed
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Failed actions, unknown commands and raw stack traces for debugging.",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )

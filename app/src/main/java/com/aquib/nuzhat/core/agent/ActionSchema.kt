@@ -1383,6 +1383,53 @@ object ActionSchema {
                 "plan a social media campaign"
             ),
             category = ActionCategory.SOCIAL
+        ),
+        // ── NUZHAT EXTRA FEATURES ───────────────────────
+        ActionDefinition(
+            name = "RING_PHONE",
+            description = "Rings the phone at maximum volume and vibrates so it can be found",
+            params = listOf(
+                ParamDefinition("duration", ParamType.INT, false, "How many seconds to ring (5-120)", defaultValue = 30)
+            ),
+            examples = listOf("find my phone", "ring my phone", "phone kahan hai ring karo"),
+            category = ActionCategory.SYSTEM,
+            isSimple = true
+        ),
+        ActionDefinition(
+            name = "STUDY_MODE",
+            description = "Turns on/off Study Focus mode: enables Do Not Disturb and optionally restores it after a focus timer",
+            params = listOf(
+                ParamDefinition(
+                    name = "state",
+                    type = ParamType.ENUM,
+                    required = false,
+                    description = "Turn study mode on or off",
+                    enumValues = listOf("on", "off"),
+                    defaultValue = "on"
+                ),
+                ParamDefinition("duration", ParamType.INT, false, "Focus duration in minutes (5-240)", defaultValue = 25)
+            ),
+            examples = listOf("start study mode", "focus mode on for 45 minutes", "study mode off", "padhai mode on karo"),
+            category = ActionCategory.SYSTEM,
+            isSimple = true
+        ),
+        ActionDefinition(
+            name = "RUN_TERMUX_COMMAND",
+            description = "Runs a shell command inside Termux through the Termux RUN_COMMAND service",
+            params = listOf(
+                ParamDefinition("command", ParamType.STRING, true, "Shell command to execute in Termux")
+            ),
+            examples = listOf("run termux command ls", "termux me pwd chalao"),
+            category = ActionCategory.ADVANCED,
+            isSimple = false
+        ),
+        ActionDefinition(
+            name = "READ_LAST_NFC_TAG",
+            description = "Returns the text from the most recently tapped NFC tag while Nuzhat was open",
+            params = emptyList(),
+            examples = listOf("read nfc tag", "what was on the nfc tag", "nfc tag padho"),
+            category = ActionCategory.SYSTEM,
+            isSimple = true
         )
     )
 

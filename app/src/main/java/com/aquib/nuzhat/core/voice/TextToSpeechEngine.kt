@@ -33,6 +33,7 @@ class TextToSpeechEngine(
 
     private var tts: TextToSpeech? = null
     private var isInitialized = false
+    private var activeLocale: Locale? = null
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -71,11 +72,31 @@ class TextToSpeechEngine(
     }
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale.getDefault())
+        if (status != TextToSpeech.SUCCESS) return
+        val candidates = listOf(
+            Locale.getDefault(),
+            Locale("en", "IN"),
+            Locale("hi", "IN")
+        ).distinctBy { "${it.language}-${it.country}" }
+        for (candidate in candidates) {
+            val result = tts?.setLanguage(candidate)
             if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
+                activeLocale = candidate
                 isInitialized = true
+                break
             }
+        }
+    }
+
+    /** Picks a Hindi voice for Devanagari text, otherwise keeps the current local voice. */
+    private fun applyLocaleFor(text: String) {
+        val engine = tts ?: return
+        val hasDevanagari = text.any { it.code in 0x0900..0x097F }
+        if (!hasDevanagari) return
+        val hindi = Locale("hi", "IN")
+        val result = engine.setLanguage(hindi)
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            activeLocale?.let { engine.setLanguage(it) }
         }
     }
 
@@ -104,6 +125,7 @@ class TextToSpeechEngine(
             // ElevenLabs fetch fails, and must not turn into local speech.
             if (isInitialized && generation.get() == speechGeneration) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    applyLocaleFor(text)
                     tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
                 }
             }

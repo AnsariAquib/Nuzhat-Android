@@ -57,6 +57,23 @@ object AliasResolver {
         "close flash"       to ActionHint("TOGGLE_FLASHLIGHT", mapOf("state" to "off")),
         "close torch"       to ActionHint("TOGGLE_FLASHLIGHT", mapOf("state" to "off")),
 
+        // ── NUZHAT EXTRA FEATURES ───────────────────────
+        "find my phone"          to ActionHint("RING_PHONE", mapOf("duration" to "30")),
+        "ring my phone"          to ActionHint("RING_PHONE", mapOf("duration" to "30")),
+        "ring phone"             to ActionHint("RING_PHONE", mapOf("duration" to "30")),
+        "phone kahan hai"        to ActionHint("RING_PHONE", mapOf("duration" to "30")),
+        "phone ring karo"        to ActionHint("RING_PHONE", mapOf("duration" to "30")),
+        "study mode"             to ActionHint("STUDY_MODE", mapOf("state" to "on")),
+        "study mode on"          to ActionHint("STUDY_MODE", mapOf("state" to "on")),
+        "study mode off"         to ActionHint("STUDY_MODE", mapOf("state" to "off")),
+        "focus mode"             to ActionHint("STUDY_MODE", mapOf("state" to "on")),
+        "padhai mode"            to ActionHint("STUDY_MODE", mapOf("state" to "on")),
+        "study mode on karo"     to ActionHint("STUDY_MODE", mapOf("state" to "on")),
+        "study mode off karo"    to ActionHint("STUDY_MODE", mapOf("state" to "off")),
+        "read nfc tag"           to ActionHint("READ_LAST_NFC_TAG", emptyMap()),
+        "read nfc"               to ActionHint("READ_LAST_NFC_TAG", emptyMap()),
+        "nfc tag padho"          to ActionHint("READ_LAST_NFC_TAG", emptyMap()),
+
         // ── SCREENSHOT ──────────────────────────────────
         "screenshot"            to ActionHint("TAKE_SCREENSHOT", emptyMap()),
         "take screenshot"       to ActionHint("TAKE_SCREENSHOT", emptyMap()),

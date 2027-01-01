@@ -11,6 +11,13 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.media.RingtoneManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -271,7 +278,12 @@ class SystemActions @Inject constructor(
         OpenBrowserAction(),
         OpenUrlAction(),
         EnablePrivateModeAction(),
-        ClearBrowserDataAction()
+        ClearBrowserDataAction(),
+        // Nuzhat extra features
+        RingPhoneAction(),
+        StudyModeAction(),
+        RunTermuxCommandAction(),
+        ReadLastNfcTagAction()
     )
 
     private class ToggleFlashlightAction : Action {
@@ -1123,6 +1135,196 @@ class SystemActions @Inject constructor(
             } catch (e: Exception) {
                 Log.e("ClearBrowserData", "Failed: ${e.localizedMessage}")
                 ActionResult(false, null, "Couldn't open browser settings.")
+            }
+        }
+    }
+
+
+    private class RingPhoneAction : Action {
+        override val name: String = "RING_PHONE"
+
+        override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+            val durationSeconds = (params["duration"]?.toIntOrNull() ?: 30).coerceIn(5, 120)
+            return try {
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                audioManager?.let { manager ->
+                    try {
+                        manager.setStreamVolume(
+                            AudioManager.STREAM_ALARM,
+                            manager.getStreamMaxVolume(AudioManager.STREAM_ALARM),
+                            0
+                        )
+                    } catch (_: SecurityException) {
+                    }
+                    try {
+                        manager.setStreamVolume(
+                            AudioManager.STREAM_RING,
+                            manager.getStreamMaxVolume(AudioManager.STREAM_RING),
+                            0
+                        )
+                    } catch (_: SecurityException) {
+                    }
+                }
+                val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                if (alarmUri == null) {
+                    return ActionResult(false, null, "No alarm or ringtone sound is available on this device.")
+                }
+                val ringtone = RingtoneManager.getRingtone(context, alarmUri)
+                ringtone?.play()
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+                        ?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                }
+                if (vibrator != null && vibrator.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vibrator.vibrate(
+                            VibrationEffect.createWaveform(longArrayOf(0, 900, 400, 900, 400, 900), 0)
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vibrator.vibrate(longArrayOf(0, 900, 400, 900, 400, 900), 0)
+                    }
+                }
+                Handler(Looper.getMainLooper()).postDelayed({
+                    runCatching { ringtone?.stop() }
+                    runCatching { vibrator?.cancel() }
+                }, durationSeconds * 1000L)
+                ActionResult(
+                    true,
+                    "Phone ring ho raha hai $durationSeconds seconds ke liye — volume max par hai.",
+                    null
+                )
+            } catch (e: Exception) {
+                Log.e("RingPhone", "Ring failed: ${e.localizedMessage}")
+                ActionResult(false, null, "Couldn't ring the phone right now.")
+            }
+        }
+    }
+
+    private class StudyModeAction : Action {
+        override val name: String = "STUDY_MODE"
+
+        override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+            val requested = (params["state"] ?: params["mode"] ?: "on").lowercase().trim()
+            val durationMinutes = (params["duration"]?.toIntOrNull() ?: 25).coerceIn(5, 240)
+            val targetOn = requested !in setOf("off", "false", "disable", "stop", "no")
+            return try {
+                val notificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                if (!notificationManager.isNotificationPolicyAccessGranted) {
+                    val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                    return ActionResult(
+                        false,
+                        "Study Mode ke liye Do Not Disturb access chahiye. Settings khol diya hai — access dekar dobara bolo.",
+                        "Permission required",
+                        true
+                    )
+                }
+                val filter = if (targetOn) {
+                    NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                } else {
+                    NotificationManager.INTERRUPTION_FILTER_ALL
+                }
+                notificationManager.setInterruptionFilter(filter)
+                if (targetOn) {
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            val current = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                            if (current.isNotificationPolicyAccessGranted &&
+                                current.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+                            ) {
+                                current.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }, durationMinutes * 60_000L)
+                    ActionResult(
+                        true,
+                        "Study Mode ON — DND enabled. $durationMinutes minute baad automatically restore hoga (jab tak app process zinda hai).",
+                        null
+                    )
+                } else {
+                    ActionResult(true, "Study Mode OFF — DND hata diya.", null)
+                }
+            } catch (e: Exception) {
+                Log.e("StudyMode", "Study mode failed: ${e.localizedMessage}")
+                ActionResult(false, null, "Couldn't change Study Mode right now.")
+            }
+        }
+    }
+
+    private class RunTermuxCommandAction : Action {
+        override val name: String = "RUN_TERMUX_COMMAND"
+
+        override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+            val command = params["command"]?.trim().orEmpty()
+            if (command.isEmpty()) {
+                return ActionResult(false, null, "No command provided for Termux.")
+            }
+            val installed = try {
+                context.packageManager.getPackageInfo("com.termux", 0)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (!installed) {
+                return ActionResult(
+                    false,
+                    "Termux installed nahi hai. Play Store/F-Droid se Termux install karo, phir termux.properties me allow-external-apps=true set karo.",
+                    "Termux missing",
+                    true
+                )
+            }
+            val intent = Intent().apply {
+                action = "com.termux.RUN_COMMAND"
+                setClassName("com.termux", "com.termux.app.RunCommandService")
+                putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/sh")
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-c", command))
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+                putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
+            }
+            return try {
+                context.startService(intent)
+                ActionResult(true, "Termux command bheja gaya: $command", null)
+            } catch (_: Exception) {
+                try {
+                    context.startForegroundService(intent)
+                    ActionResult(true, "Termux command bheja gaya: $command", null)
+                } catch (_: Exception) {
+                    ActionResult(
+                        false,
+                        "Termux ko command nahi bhej sake. Termux me ~/.termux/termux.properties me allow-external-apps=true karo aur Nuzhat ko RUN_COMMAND permission do.",
+                        "Termux request failed"
+                    )
+                }
+            }
+        }
+    }
+
+
+    private class ReadLastNfcTagAction : Action {
+        override val name: String = "READ_LAST_NFC_TAG"
+
+        override suspend fun execute(params: Map<String, String>, context: Context): ActionResult {
+            val prefs = com.aquib.nuzhat.core.security.AppLockPreferences(context)
+            val text = prefs.lastNfcText
+            return if (text.isNullOrBlank()) {
+                ActionResult(
+                    false,
+                    "Abhi tak koi NFC tag scan nahi hua. Nuzhat kholkar NFC tag tap karo, phir yeh command chalao.",
+                    "No NFC tag scanned",
+                    true
+                )
+            } else {
+                ActionResult(true, "Last NFC tag text: $text", null)
             }
         }
     }
