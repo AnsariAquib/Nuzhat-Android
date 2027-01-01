@@ -1,6 +1,7 @@
 package com.aquib.nuzhat.accessibility.testfixtures
 
 import android.app.UiAutomation
+import android.content.ComponentName
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -39,11 +40,14 @@ object AccessibilityServiceTestHarness {
             UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         )
 
-    private val serviceComponent: String
+    private val serviceComponentName: ComponentName
         get() {
             val appContext = instrumentation.targetContext
-            return "${appContext.packageName}/${NuzhatAccessibilityService::class.java.name}"
+            return ComponentName(appContext.packageName, NuzhatAccessibilityService::class.java.name)
         }
+
+    private val serviceComponent: String
+        get() = serviceComponentName.flattenToString()
 
     fun enableService(timeoutMs: Long = 20_000): NuzhatAccessibilityService {
         shell("settings put secure enabled_accessibility_services $serviceComponent")
@@ -77,7 +81,11 @@ object AccessibilityServiceTestHarness {
             .getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         return am.getEnabledAccessibilityServiceList(
             android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK
-        ).any { it.id == serviceComponent }
+        ).any { info ->
+            // AccessibilityServiceInfo.id uses ComponentName.flattenToShortString(),
+            // which shortens the class name when packageName equals namespace.
+            ComponentName.unflattenFromString(info.id) == serviceComponentName
+        }
     }
 
     fun shell(command: String) {
